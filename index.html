@@ -23,7 +23,8 @@ input{width:100%;margin:4px 0}
 <main>
 <h1>J.A.R.V.I.S.</h1>
 <button id="core">Tap to talk</button>
-<input id="text" placeholder="Or type here and press Enter">
+<input id="text" placeholder="Or type here">
+<button class="s" id="send" style="width:100%">Send</button>
 <details id="set">
 <summary>Settings</summary>
 <input id="key" type="password" placeholder="Paste your Gemini API key">
@@ -49,7 +50,7 @@ function add(t,c){const p=document.createElement('p');p.textContent=t;if(c)p.cla
 let player=new Audio();
 async function speak(t){
   t=t.replace(/[*#`_]/g,'');
-  player.pause();speechSynthesis.cancel();
+  player.pause();window.speechSynthesis&&speechSynthesis.cancel();
   const ek=store.get('ek'),vid=store.get('vid')||'HyQcZms6oWX6OO9CxQPJ';
   if(!ek)return basic(t);
   try{
@@ -59,7 +60,8 @@ async function speak(t){
   }catch(e){add('Butler voice failed ('+e.message+'). Using the built-in voice.');basic(t)}
 }
 function basic(t){
-  speechSynthesis.cancel();
+  if(!window.speechSynthesis)return;
+  window.speechSynthesis&&speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(t);
   const v=speechSynthesis.getVoices();
   u.voice=v.find(x=>x.name===$('voice').value)||v.find(x=>x.name==='Google UK English Male')||v.find(x=>/en[-_]GB/.test(x.lang))||null;
@@ -85,22 +87,27 @@ async function ask(q){
   }catch(e){history.pop();add('Could not reach the AI: '+e.message)}
 }
 $('save').onclick=()=>{key=$('key').value.trim();model=$('model').value.trim()||model;store.set('k',key);store.set('ek',$('ekey').value.trim());store.set('vid',$('vid').value.trim());store.set('m',model);$('set').open=false};
-function voices(){const l=$('voice');l.innerHTML='';for(const v of speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en')))l.add(new Option(v.name,v.name));const w=store.get('v')||'Google UK English Male';if([...l.options].some(o=>o.value===w))l.value=w}
-voices();speechSynthesis.onvoiceschanged=voices;
+function voices(){if(!window.speechSynthesis)return;const l=$('voice');l.innerHTML='';for(const v of speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en')))l.add(new Option(v.name,v.name));const w=store.get('v')||'Google UK English Male';if([...l.options].some(o=>o.value===w))l.value=w}
+voices();if(window.speechSynthesis)speechSynthesis.onvoiceschanged=voices;
 $('voice').onchange=()=>{store.set('v',$('voice').value);speak('At your service, sir.')};
 $('forget').onclick=()=>{history=[];store.set('h','[]');$('log').textContent=''};
 $('wipe').onclick=()=>{key='';$('key').value='';store.set('k','');$('ekey').value='';store.set('ek','')};
-$('text').onkeydown=e=>{if(e.key==='Enter'&&e.target.value.trim()){ask(e.target.value.trim());e.target.value=''}};
+const silent='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
+function unlock(){player.src=silent;player.play().catch(()=>{})}
+function send(){const q=$('text').value.trim();if(!q)return;$('text').value='';unlock();ask(q)}
+$('send').onclick=send;
+$('text').onkeydown=e=>{if(e.key==='Enter')send()};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 $('core').onclick=()=>{
   if(!SR){add('Voice input needs Google Chrome. You can still type.');return}
-  speechSynthesis.cancel();player.pause();
+  unlock();
   const rec=new SR();rec.lang='en-US';
   rec.onstart=()=>{$('core').classList.add('on');$('core').textContent='Listening'};
   rec.onresult=e=>ask(e.results[0][0].transcript);
   rec.onerror=e=>add('Microphone problem: '+e.error+'. Allow microphone access and try again.');
   rec.onend=()=>{$('core').classList.remove('on');$('core').textContent='Tap to talk'};
-  rec.start();
+  rec.onnomatch=()=>add('I did not catch that. Try again.');
+  try{rec.start()}catch(e){add('Voice input could not start: '+e.message)}
 };
 </script>
 </body>
