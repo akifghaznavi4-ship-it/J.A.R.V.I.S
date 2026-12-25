@@ -88,13 +88,42 @@ async function pc(q){
     add(q,'me');add(d.said);speak(d.said);return true;
   }catch(e){add('PC helper is not running: '+e.message);return true}
 }
+let contacts={};
+try{contacts=JSON.parse(store.get('c'))||{}}catch(e){}
+const SITES={youtube:'https://youtube.com',google:'https://google.com',gmail:'https://mail.google.com',whatsapp:'https://wa.me/',instagram:'https://instagram.com',facebook:'https://facebook.com',maps:'https://maps.google.com',sheets:'https://sheets.google.com'};
+function offer(q,url,text){
+  add(q,'me');
+  const a=document.createElement('a');a.href=url;a.textContent=text;a.target=url.startsWith('http')?'_blank':'_self';
+  a.style.cssText='display:block;text-align:center;padding:14px;margin:8px 0;border:1px solid #38d6ff;border-radius:8px;color:#38d6ff';
+  $('log').prepend(a);speak('Ready, sir. Tap to confirm.');return true;
+}
+function number(who){const d=who.replace(/[\s()-]/g,'');return /^\+?\d{3,15}$/.test(d)?d:contacts[who.toLowerCase()]}
+function phone(q){
+  const t=q.trim().replace(/[.!?]+$/,'').replace(/^(hey |hello )?jarvis[, ]*/i,'');
+  let m,n;
+  if(m=t.match(/^save (?:contact )?(.+?)[ ,:]+(\+?[\d\s()-]{7,})$/i)){
+    contacts[m[1].toLowerCase()]=m[2].replace(/[\s()-]/g,'');store.set('c',JSON.stringify(contacts));
+    add(q,'me');add('Saved '+m[1]+', sir.');speak('Saved, sir.');return true}
+  const unknown=who=>{add(q,'me');add('I do not have a number for '+who+'. Type: save '+who+' followed by the number.');return true};
+  if(m=t.match(/^call (.+)/i))return (n=number(m[1]))?offer(q,'tel:'+n,'📞 Call '+m[1]):unknown(m[1]);
+  if(m=t.match(/^(whatsapp|text|sms|message) (.+?) (?:saying|that) (.+)/i)){
+    if(!(n=number(m[2])))return unknown(m[2]);
+    if(m[1].toLowerCase()==='whatsapp')return offer(q,'https://wa.me/'+n.replace(/^0/,'92').replace('+','')+'?text='+encodeURIComponent(m[3]),'Send WhatsApp to '+m[2]);
+    return offer(q,'sms:'+n+'?body='+encodeURIComponent(m[3]),'Send SMS to '+m[2]);
+  }
+  if(m=t.match(/^open (.+)/i)){
+    const x=m[1].toLowerCase();
+    if(SITES[x])return offer(q,SITES[x],'Open '+x);
+    if(/^[\w-]+(\.[\w-]+)+$/.test(x))return offer(q,'https://'+x,'Open '+x);
+  }
+  if(m=t.match(/^play (.+)/i))return offer(q,'https://www.youtube.com/results?search_query='+encodeURIComponent(m[1]),'▶ Play '+m[1]);
+  if(m=t.match(/^(?:search|browse)(?: for)? (.+)/i))return offer(q,'https://www.google.com/search?q='+encodeURIComponent(m[1]),'Search '+m[1]);
+  return false;
+}
 async function ask(q){
   if(!key){$('set').open=true;add('Please add your API key in Settings first.');return}
   if(location.hostname==='localhost'&&await pc(q))return;
-  // Simple built-in commands
-  const m=q.match(/^open (youtube|google|gmail|whatsapp)/i);
-  if(m){const sites={youtube:'https://youtube.com',google:'https://google.com',gmail:'https://mail.google.com',whatsapp:'https://web.whatsapp.com'};
-    add(q,'me');const a=document.createElement('a');a.href=sites[m[1].toLowerCase()];a.target='_blank';a.textContent='Open '+m[1];a.style.color='#ffb42e';$('log').prepend(a);speak('Here you are, sir. Tap the link.');return}
+  if(phone(q))return;
   add(q,'me');history.push({role:'user',parts:[{text:q}]});
   try{
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
