@@ -100,11 +100,12 @@ $('text').onkeydown=e=>{if(e.key==='Enter')send()};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 $('core').onclick=()=>{
   if(!SR){add('Voice input needs Google Chrome. You can still type.');return}
-  unlock();
+  window.speechSynthesis&&speechSynthesis.cancel();player.pause();
+  if($('core').classList.contains('on'))return;
   const rec=new SR();rec.lang='en-US';
   rec.onstart=()=>{$('core').classList.add('on');$('core').textContent='Listening'};
   rec.onresult=e=>ask(e.results[0][0].transcript);
-  rec.onerror=e=>add('Microphone problem: '+e.error+'. Allow microphone access and try again.');
+  rec.onerror=e=>add('Voice input failed ('+e.error+'). Tap the text box and use your keyboard microphone instead.');
   rec.onend=()=>{$('core').classList.remove('on');$('core').textContent='Tap to talk'};
   rec.onnomatch=()=>add('I did not catch that. Try again.');
   try{rec.start()}catch(e){add('Voice input could not start: '+e.message)}
