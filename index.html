@@ -75,7 +75,7 @@ function basic(t){
   speechSynthesis.speak(u);
 }
 async function pc(q){
-  const t=q.trim().replace(/[.!?]+$/,'').replace(/^(hey |hello )?jarvis[, ]*/i,'');
+  const t=clean(q);
   let c=null,m;
   if(/^lock (the |my )?(pc|computer|screen|laptop)$/i.test(t))c={kind:'lock'};
   else if(m=t.match(/^play (.+)/i))c={kind:'play',value:m[1]};
@@ -88,6 +88,14 @@ async function pc(q){
     add(q,'me');add(d.said);speak(d.said);return true;
   }catch(e){add('PC helper is not running: '+e.message);return true}
 }
+function clean(q){
+  return q.trim().replace(/[.!?]+$/,'')
+    .replace(/^(?:(?:hey|hello|hi|ok|okay)[, ]+)?(?:jarvis[,.!]? *)?/i,'')
+    .replace(/^(?:(?:can|could|will|would) you |please |i want you to )+/i,'')
+    .replace(/^please /i,'')
+    .replace(/(?:,? (?:for me|please|now|jarvis))+$/i,'')
+    .replace(/^(open) (?:the |my )?(.+?)(?: app| website)?$/i,'$1 $2');
+}
 let contacts={};
 try{contacts=JSON.parse(store.get('c'))||{}}catch(e){}
 const SITES={youtube:'https://youtube.com',google:'https://google.com',gmail:'https://mail.google.com',whatsapp:'https://wa.me/',instagram:'https://instagram.com',facebook:'https://facebook.com',maps:'https://maps.google.com',sheets:'https://sheets.google.com'};
@@ -99,7 +107,7 @@ function offer(q,url,text){
 }
 function number(who){const d=who.replace(/[\s()-]/g,'');return /^\+?\d{3,15}$/.test(d)?d:contacts[who.toLowerCase()]}
 function phone(q){
-  const t=q.trim().replace(/[.!?]+$/,'').replace(/^(hey |hello )?jarvis[, ]*/i,'');
+  const t=clean(q);
   let m,n;
   if(m=t.match(/^save (?:contact )?(.+?)[ ,:]+(\+?[\d\s()-]{7,})$/i)){
     contacts[m[1].toLowerCase()]=m[2].replace(/[\s()-]/g,'');store.set('c',JSON.stringify(contacts));
@@ -128,7 +136,7 @@ async function ask(q){
   try{
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
       method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-      body:JSON.stringify({system_instruction:{parts:[{text:'You are Jarvis, a calm, witty British butler-style assistant. Call the user sir. Keep replies short, as they are read aloud. Reply in the language the user uses. It is now '+new Date().toString()+'. You cannot control the device; say so honestly.'}]},contents:history.slice(-20)})
+      body:JSON.stringify({system_instruction:{parts:[{text:'You are Jarvis, a calm, witty British butler-style assistant. Call the user sir. Keep replies short, as they are read aloud. Reply in the language the user uses. It is now '+new Date().toString()+'. This app can open websites, search, play YouTube, and prepare calls and messages with commands such as: open instagram, call NAME, text NAME saying WORDS. If a request like that reaches you, tell the user the exact command to say. Never claim you did an action.'}]},contents:history.slice(-20)})
     });
     const d=await r.json();
     if(!r.ok)throw new Error(d.error?.message||r.status);
