@@ -97,18 +97,36 @@ function unlock(){player.src=silent;player.play().catch(()=>{})}
 function send(){const q=$('text').value.trim();if(!q)return;$('text').value='';unlock();ask(q)}
 $('send').onclick=send;
 $('text').onkeydown=e=>{if(e.key==='Enter')send()};
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-$('core').onclick=()=>{
-  if(!SR){add('Voice input needs Google Chrome. You can still type.');return}
-  window.speechSynthesis&&speechSynthesis.cancel();player.pause();
-  if($('core').classList.contains('on'))return;
-  const rec=new SR();rec.lang='en-US';
-  rec.onstart=()=>{$('core').classList.add('on');$('core').textContent='Listening'};
-  rec.onresult=e=>ask(e.results[0][0].transcript);
-  rec.onerror=e=>add('Voice input failed ('+e.error+'). Tap the text box and use your keyboard microphone instead.');
-  rec.onend=()=>{$('core').classList.remove('on');$('core').textContent='Tap to talk'};
-  rec.onnomatch=()=>add('I did not catch that. Try again.');
-  try{rec.start()}catch(e){add('Voice input could not start: '+e.message)}
+let rec=null,busy=false;
+const label=t=>$('core').textContent=t;
+async function transcribe(blob){
+  const data=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result.split(',')[1]);f.onerror=no;f.readAsDataURL(blob)});
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({contents:[{parts:[{text:'Write down exactly what is said in this audio. Reply with the words only. If there is no speech, reply with nothing.'},{inline_data:{mime_type:blob.type.split(';')[0]||'audio/webm',data}}]}]})});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error?.message||r.status);
+  return (d.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'').trim();
+}
+$('core').onclick=async()=>{
+  if(rec){rec.stop();return}
+  if(busy)return;
+  if(!key){$('set').open=true;add('Please add your API key in Settings first.');return}
+  window.speechSynthesis&&speechSynthesis.cancel();unlock();busy=true;
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const parts=[],r=new MediaRecorder(stream);
+    r.ondataavailable=e=>parts.push(e.data);
+    r.onstop=async()=>{
+      clearTimeout(timer);rec=null;stream.getTracks().forEach(t=>t.stop());
+      $('core').classList.remove('on');label('Thinking');
+      try{const q=await transcribe(new Blob(parts,{type:r.mimeType}));if(q)await ask(q);else add('I did not hear any words. Try again.')}
+      catch(e){add('Voice failed: '+e.message)}
+      busy=false;label('Tap to talk');
+    };
+    r.start();rec=r;
+    const timer=setTimeout(()=>{if(r.state==='recording')r.stop()},15000);
+    $('core').classList.add('on');label('Tap when done');
+  }catch(e){busy=false;rec=null;add('Microphone problem: '+e.message)}
 };
 </script>
 </body>
