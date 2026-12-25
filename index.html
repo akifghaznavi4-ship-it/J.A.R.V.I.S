@@ -100,6 +100,7 @@ let contacts={};
 try{contacts=JSON.parse(store.get('c'))||{}}catch(e){}
 const SITES={youtube:'https://youtube.com',google:'https://google.com',gmail:'https://mail.google.com',whatsapp:'https://wa.me/',instagram:'https://instagram.com',facebook:'https://facebook.com',maps:'https://maps.google.com',sheets:'https://sheets.google.com'};
 function offer(q,url,text){
+  if(window.JarvisApp){add(q,'me');add(text);JarvisApp.view(url);speak('Right away, sir.');return true}
   add(q,'me');
   const a=document.createElement('a');a.href=url;a.textContent=text;a.target=url.startsWith('http')?'_blank':'_self';
   a.style.cssText='display:block;text-align:center;padding:14px;margin:8px 0;border:1px solid #38d6ff;border-radius:8px;color:#38d6ff';
@@ -121,6 +122,7 @@ function phone(q){
   }
   if(m=t.match(/^open (.+)/i)){
     const x=m[1].toLowerCase();
+    if(window.JarvisApp&&JarvisApp.open(x)){add(q,'me');add('Opening '+x);speak('Opening '+x+', sir.');return true}
     if(SITES[x])return offer(q,SITES[x],'Open '+x);
     if(/^[\w-]+(\.[\w-]+)+$/.test(x))return offer(q,'https://'+x,'Open '+x);
   }
