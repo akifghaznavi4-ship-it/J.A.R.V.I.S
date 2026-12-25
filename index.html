@@ -1,38 +1,170 @@
-// JARVIS bridge for Gmail and Sheets (Google Apps Script)
-// Script properties needed: SECRET (20+ characters) and SHEET_ID
-function doPost(e) {
-  try {
-    const props = PropertiesService.getScriptProperties();
-    const secret = props.getProperty('SECRET');
-    const req = JSON.parse(e.postData.contents);
-    if (!secret || secret.length < 20 || req.secret !== secret) return reply({error: 'Not allowed'});
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jarvis</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#0b0702;color:#fff0d2;font:16px/1.6 system-ui,sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:560px;padding:20px;text-align:center}
+h1{font-weight:200;margin:0}
+#core{width:170px;height:170px;border-radius:50%;margin:24px auto;border:3px double #ffb42e;background:radial-gradient(circle,#ffe6b0 0 8%,#8a5a14 30%,transparent 65%);color:#fff;font-size:18px;cursor:pointer;display:block}
+#core.on{box-shadow:0 0 45px #ffb42e}
+input,button.s{font:inherit;padding:10px;border-radius:6px;border:1px solid #7a5418;background:#221604;color:inherit}
+input{width:100%;margin:4px 0}
+#log{text-align:left;margin-top:16px}
+#log p{margin:8px 0;white-space:pre-wrap}
+.me{color:#c9ac7a}
+/* HUD core */
+body{background:radial-gradient(circle at 50% 260px,#0a2436,#01050a 65%) fixed;color:#dff4ff}
+h1{letter-spacing:.3em;color:#9fe6ff;text-shadow:0 0 14px #2fbfff}
+#wrap{position:relative;width:min(360px,92vw);aspect-ratio:1;margin:10px auto}
+#hud{position:absolute;inset:0;width:100%;height:100%}
+#core{position:absolute;inset:32%;width:36%;height:36%;margin:0;border:0;background:transparent;color:#fff;font-size:15px;letter-spacing:.08em;text-shadow:0 0 6px #000,0 0 6px #000}
+</style>
+</head>
+<body>
+<main>
+<h1>J.A.R.V.I.S.</h1>
+<div id="wrap"><canvas id="hud" width="720" height="720" aria-hidden="true"></canvas><button id="core">J.A.R.V.I.S</button></div>
+<input id="text" placeholder="Or type here">
+<button class="s" id="send" style="width:100%">Send</button>
+<details id="set">
+<summary>Settings</summary>
+<input id="key" type="password" placeholder="Paste your Gemini API key">
+<input id="model" placeholder="Model name">
+<select id="voice" aria-label="Voice" style="width:100%;margin:4px 0;padding:10px;background:#221604;color:inherit"></select>
+<input id="ekey" type="password" placeholder="ElevenLabs API key (for the butler voice)">
+<input id="vid" placeholder="ElevenLabs voice ID">
+<button class="s" id="save">Save</button>
+<button class="s" id="wipe">Delete keys from this device</button>
+<button class="s" id="forget">Forget our chats</button>
+</details>
+<div id="log" aria-live="polite"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let key=store.get('k')||'', model=store.get('m')||'gemini-3.5-flash-lite';
+let history=[];
+try{history=JSON.parse(store.get('h'))||[]}catch(e){}
+$('ekey').value=store.get('ek')||'';$('vid').value=store.get('vid')||'HyQcZms6oWX6OO9CxQPJ';$('key').value=key; $('model').value=model; if(!key)$('set').open=true;
 
-    if (req.action === 'emails') {
-      const emails = GmailApp.getInboxThreads(0, 5).map(function (t) {
-        const all = t.getMessages();
-        const m = all[all.length - 1];
-        return {from: m.getFrom(), subject: m.getSubject(), unread: t.isUnread(),
-                preview: m.getPlainBody().replace(/\s+/g, ' ').slice(0, 150)};
-      });
-      return reply({emails: emails});
-    }
-
-    if (req.action === 'addRow') {
-      const sheet = SpreadsheetApp.openById(props.getProperty('SHEET_ID')).getSheets()[0];
-      // Stop text being run as a formula
-      const cells = req.cells.slice(0, 20).map(function (c) {
-        c = String(c);
-        return /^[=+\-@]/.test(c) && isNaN(c) ? "'" + c : c;
-      });
-      sheet.appendRow([new Date()].concat(cells));
-      return reply({ok: true});
-    }
-    return reply({error: 'Unknown action'});
-  } catch (err) {
-    return reply({error: err.message});
-  }
+function add(t,c){const p=document.createElement('p');p.textContent=t;if(c)p.className=c;$('log').prepend(p)}
+let player=new Audio();
+async function speak(t){
+  t=t.replace(/[*#`_]/g,'');
+  player.pause();window.speechSynthesis&&speechSynthesis.cancel();
+  const ek=store.get('ek'),vid=store.get('vid')||'HyQcZms6oWX6OO9CxQPJ';
+  if(!ek)return basic(t);
+  try{
+    const r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+encodeURIComponent(vid),{method:'POST',headers:{'Content-Type':'application/json','xi-api-key':ek},body:JSON.stringify({text:t,model_id:'eleven_flash_v2_5'})});
+    if(!r.ok)throw new Error('error '+r.status);
+    player.src=URL.createObjectURL(await r.blob());await player.play();
+  }catch(e){add('Butler voice failed ('+e.message+'). Using the built-in voice.');basic(t)}
 }
-
-function reply(o) {
-  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+function basic(t){
+  if(!window.speechSynthesis)return;
+  window.speechSynthesis&&speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);
+  const v=speechSynthesis.getVoices();
+  u.voice=v.find(x=>x.name===$('voice').value)||v.find(x=>x.name==='Google UK English Male')||v.find(x=>/en[-_]GB/.test(x.lang))||null;
+  u.lang='en-GB';u.pitch=0.9;
+  speechSynthesis.speak(u);
 }
+async function pc(q){
+  const t=q.trim().replace(/[.!?]+$/,'').replace(/^(hey |hello )?jarvis[, ]*/i,'');
+  let c=null,m;
+  if(/^lock (the |my )?(pc|computer|screen|laptop)$/i.test(t))c={kind:'lock'};
+  else if(m=t.match(/^play (.+)/i))c={kind:'play',value:m[1]};
+  else if(m=t.match(/^open (.+)/i))c={kind:'open',value:m[1].toLowerCase()};
+  if(!c)return false;
+  try{
+    const r=await fetch('/do',{method:'POST',headers:{'Content-Type':'application/json','X-Jarvis':'1'},body:JSON.stringify(c)});
+    const d=await r.json();
+    if(!d.said)return false;
+    add(q,'me');add(d.said);speak(d.said);return true;
+  }catch(e){add('PC helper is not running: '+e.message);return true}
+}
+async function ask(q){
+  if(!key){$('set').open=true;add('Please add your API key in Settings first.');return}
+  if(location.hostname==='localhost'&&await pc(q))return;
+  // Simple built-in commands
+  const m=q.match(/^open (youtube|google|gmail|whatsapp)/i);
+  if(m){const sites={youtube:'https://youtube.com',google:'https://google.com',gmail:'https://mail.google.com',whatsapp:'https://web.whatsapp.com'};
+    add(q,'me');const a=document.createElement('a');a.href=sites[m[1].toLowerCase()];a.target='_blank';a.textContent='Open '+m[1];a.style.color='#ffb42e';$('log').prepend(a);speak('Here you are, sir. Tap the link.');return}
+  add(q,'me');history.push({role:'user',parts:[{text:q}]});
+  try{
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
+      method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({system_instruction:{parts:[{text:'You are Jarvis, a calm, witty British butler-style assistant. Call the user sir. Keep replies short, as they are read aloud. Reply in the language the user uses. It is now '+new Date().toString()+'. You cannot control the device; say so honestly.'}]},contents:history.slice(-20)})
+    });
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error?.message||r.status);
+    const a=d.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'I have no answer for that, sir.';
+    history.push({role:'model',parts:[{text:a}]});history=history.slice(-40);store.set('h',JSON.stringify(history));add(a);speak(a);
+  }catch(e){history.pop();add('Could not reach the AI: '+e.message)}
+}
+$('save').onclick=()=>{key=$('key').value.trim();model=$('model').value.trim()||model;store.set('k',key);store.set('ek',$('ekey').value.trim());store.set('vid',$('vid').value.trim());store.set('m',model);$('set').open=false};
+function voices(){if(!window.speechSynthesis)return;const l=$('voice');l.innerHTML='';for(const v of speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en')))l.add(new Option(v.name,v.name));const w=store.get('v')||'Google UK English Male';if([...l.options].some(o=>o.value===w))l.value=w}
+voices();if(window.speechSynthesis)speechSynthesis.onvoiceschanged=voices;
+$('voice').onchange=()=>{store.set('v',$('voice').value);speak('At your service, sir.')};
+$('forget').onclick=()=>{history=[];store.set('h','[]');$('log').textContent=''};
+$('wipe').onclick=()=>{key='';$('key').value='';store.set('k','');$('ekey').value='';store.set('ek','')};
+const silent='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
+function unlock(){player.src=silent;player.play().catch(()=>{})}
+function send(){const q=$('text').value.trim();if(!q)return;$('text').value='';unlock();ask(q)}
+$('send').onclick=send;
+$('text').onkeydown=e=>{if(e.key==='Enter')send()};
+let rec=null,busy=false;
+const label=t=>$('core').textContent=t;
+async function transcribe(blob){
+  const data=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result.split(',')[1]);f.onerror=no;f.readAsDataURL(blob)});
+  const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+    body:JSON.stringify({contents:[{parts:[{text:'Write down exactly what is said in this audio. Reply with the words only. If there is no speech, reply with nothing.'},{inline_data:{mime_type:blob.type.split(';')[0]||'audio/webm',data}}]}]})});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error?.message||r.status);
+  return (d.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'').trim();
+}
+$('core').onclick=async()=>{
+  if(rec){rec.stop();return}
+  if(busy)return;
+  if(!key){$('set').open=true;add('Please add your API key in Settings first.');return}
+  window.speechSynthesis&&speechSynthesis.cancel();unlock();busy=true;
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const parts=[],r=new MediaRecorder(stream);
+    r.ondataavailable=e=>parts.push(e.data);
+    r.onstop=async()=>{
+      clearTimeout(timer);rec=null;stream.getTracks().forEach(t=>t.stop());
+      $('core').classList.remove('on');label('Thinking');
+      try{const q=await transcribe(new Blob(parts,{type:r.mimeType}));if(q)await ask(q);else add('I did not hear any words. Try again.')}
+      catch(e){add('Voice failed: '+e.message)}
+      busy=false;label('J.A.R.V.I.S');
+    };
+    r.start();rec=r;
+    const timer=setTimeout(()=>{if(r.state==='recording')r.stop()},15000);
+    $('core').classList.add('on');label('Tap when done');
+  }catch(e){busy=false;rec=null;add('Microphone problem: '+e.message)}
+};
+</script>
+<script>
+(()=>{const c=document.getElementById('hud').getContext('2d'),B='#38d6ff',O='#ff8a2a',T=Math.PI*2;
+function arc(r,a,len,col,w){c.beginPath();c.arc(0,0,r,a,a+len);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
+function draw(ms){
+  const on=document.getElementById('core').classList.contains('on'),t=ms/1000*(on?3:1),p=Math.sin(t*3);
+  c.setTransform(1,0,0,1,360,360);c.clearRect(-360,-360,720,720);c.shadowBlur=14;
+  const g=c.createRadialGradient(0,0,10,0,0,150+p*14);g.addColorStop(0,on?'#ffb366cc':'#8eeaffaa');g.addColorStop(1,'#0000');
+  c.fillStyle=g;c.fillRect(-200,-200,400,400);
+  for(let i=0;i<120;i++){const a=i*T/120+t*.08;c.shadowColor=B;arc(330,a,.012,i%10?'#38d6ff66':O,i%10?10:24)}
+  [[300,.25,3,1.3,B,5],[272,-.5,2,.9,O,12],[240,.8,4,.8,B,7],[205,-1.1,3,1.4,'#9fe6ff',3],[178,1.6,6,.45,O,6],[150,-.7,2,2.4,B,10]].forEach(([r,v,n,len,col,w])=>{
+    c.shadowColor=col;for(let k=0;k<n;k++)arc(r,t*v+k*T/n,len,col,w)});
+  for(let k=0;k<14;k++){const r=155+(k*47)%170,a=t*(k%2?.9:-.6)+k*2.4;c.beginPath();c.arc(Math.cos(a)*r,Math.sin(a)*r,3+k%3,0,T);c.fillStyle=c.shadowColor=k%3?B:O;c.fill()}
+  c.shadowColor=B;arc(128+p*4,0,T,B,4);
+  requestAnimationFrame(draw)}
+requestAnimationFrame(draw)})();
+</script>
+</body>
+</html>
