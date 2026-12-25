@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jarvis</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#07151f;color:#dff4ff;font:16px/1.6 system-ui,sans-serif;display:flex;justify-content:center}
+main{width:100%;max-width:560px;padding:20px;text-align:center}
+h1{font-weight:200;margin:0}
+#core{width:170px;height:170px;border-radius:50%;margin:24px auto;border:3px double #5ccfff;background:radial-gradient(circle,#bdeeff 0 8%,#1c6f99 30%,transparent 65%);color:#fff;font-size:18px;cursor:pointer;display:block}
+#core.on{box-shadow:0 0 45px #5ccfff}
+input,button.s{font:inherit;padding:10px;border-radius:6px;border:1px solid #2b6684;background:#0d2433;color:inherit}
+input{width:100%;margin:4px 0}
+#log{text-align:left;margin-top:16px}
+#log p{margin:8px 0;white-space:pre-wrap}
+.me{color:#8fb6c9}
+</style>
+</head>
+<body>
+<main>
+<h1>J.A.R.V.I.S.</h1>
+<button id="core">Tap to talk</button>
+<input id="text" placeholder="Or type here and press Enter">
+<details id="set">
+<summary>Settings</summary>
+<input id="key" type="password" placeholder="Paste your Gemini API key">
+<input id="model" placeholder="Model name">
+<select id="voice" aria-label="Voice" style="width:100%;margin:4px 0;padding:10px;background:#0d2433;color:inherit"></select>
+<input id="ekey" type="password" placeholder="ElevenLabs API key (for the butler voice)">
+<input id="vid" placeholder="ElevenLabs voice ID">
+<button class="s" id="save">Save</button>
+<button class="s" id="wipe">Delete keys from this device</button>
+<button class="s" id="forget">Forget our chats</button>
+</details>
+<div id="log" aria-live="polite"></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let key=store.get('k')||'', model=store.get('m')||'gemini-3.5-flash-lite';
+let history=[];
+try{history=JSON.parse(store.get('h'))||[]}catch(e){}
+$('ekey').value=store.get('ek')||'';$('vid').value=store.get('vid')||'HyQcZms6oWX6OO9CxQPJ';$('key').value=key; $('model').value=model; if(!key)$('set').open=true;
+
+function add(t,c){const p=document.createElement('p');p.textContent=t;if(c)p.className=c;$('log').prepend(p)}
+let player=new Audio();
+async function speak(t){
+  t=t.replace(/[*#`_]/g,'');
+  player.pause();speechSynthesis.cancel();
+  const ek=store.get('ek'),vid=store.get('vid')||'HyQcZms6oWX6OO9CxQPJ';
+  if(!ek)return basic(t);
+  try{
+    const r=await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+encodeURIComponent(vid),{method:'POST',headers:{'Content-Type':'application/json','xi-api-key':ek},body:JSON.stringify({text:t,model_id:'eleven_flash_v2_5'})});
+    if(!r.ok)throw new Error('error '+r.status);
+    player.src=URL.createObjectURL(await r.blob());await player.play();
+  }catch(e){add('Butler voice failed ('+e.message+'). Using the built-in voice.');basic(t)}
+}
+function basic(t){
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t);
+  const v=speechSynthesis.getVoices();
+  u.voice=v.find(x=>x.name===$('voice').value)||v.find(x=>x.name==='Google UK English Male')||v.find(x=>/en[-_]GB/.test(x.lang))||null;
+  u.lang='en-GB';u.pitch=0.9;
+  speechSynthesis.speak(u);
+}
+async function ask(q){
+  if(!key){$('set').open=true;add('Please add your API key in Settings first.');return}
+  // Simple built-in commands
+  const m=q.match(/^open (youtube|google|gmail|whatsapp)/i);
+  if(m){const sites={youtube:'https://youtube.com',google:'https://google.com',gmail:'https://mail.google.com',whatsapp:'https://web.whatsapp.com'};
+    add(q,'me');const a=document.createElement('a');a.href=sites[m[1].toLowerCase()];a.target='_blank';a.textContent='Open '+m[1];a.style.color='#5ccfff';$('log').prepend(a);speak('Here you are, sir. Tap the link.');return}
+  add(q,'me');history.push({role:'user',parts:[{text:q}]});
+  try{
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
+      method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({system_instruction:{parts:[{text:'You are Jarvis, a calm, witty British butler-style assistant. Call the user sir. Keep replies short, as they are read aloud. Reply in the language the user uses. It is now '+new Date().toString()+'. You cannot control the device; say so honestly.'}]},contents:history.slice(-20)})
+    });
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error?.message||r.status);
+    const a=d.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'I have no answer for that, sir.';
+    history.push({role:'model',parts:[{text:a}]});history=history.slice(-40);store.set('h',JSON.stringify(history));add(a);speak(a);
+  }catch(e){history.pop();add('Could not reach the AI: '+e.message)}
+}
+$('save').onclick=()=>{key=$('key').value.trim();model=$('model').value.trim()||model;store.set('k',key);store.set('ek',$('ekey').value.trim());store.set('vid',$('vid').value.trim());store.set('m',model);$('set').open=false};
+function voices(){const l=$('voice');l.innerHTML='';for(const v of speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en')))l.add(new Option(v.name,v.name));const w=store.get('v')||'Google UK English Male';if([...l.options].some(o=>o.value===w))l.value=w}
+voices();speechSynthesis.onvoiceschanged=voices;
+$('voice').onchange=()=>{store.set('v',$('voice').value);speak('At your service, sir.')};
+$('forget').onclick=()=>{history=[];store.set('h','[]');$('log').textContent=''};
+$('wipe').onclick=()=>{key='';$('key').value='';store.set('k','');$('ekey').value='';store.set('ek','')};
+$('text').onkeydown=e=>{if(e.key==='Enter'&&e.target.value.trim()){ask(e.target.value.trim());e.target.value=''}};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+$('core').onclick=()=>{
+  if(!SR){add('Voice input needs Google Chrome. You can still type.');return}
+  speechSynthesis.cancel();player.pause();
+  const rec=new SR();rec.lang='en-US';
+  rec.onstart=()=>{$('core').classList.add('on');$('core').textContent='Listening'};
+  rec.onresult=e=>ask(e.results[0][0].transcript);
+  rec.onerror=e=>add('Microphone problem: '+e.error+'. Allow microphone access and try again.');
+  rec.onend=()=>{$('core').classList.remove('on');$('core').textContent='Tap to talk'};
+  rec.start();
+};
+</script>
+</body>
+</html>
