@@ -226,11 +226,17 @@ async function run(a){
 }
 async function ask(q){
   if(!key){$('set').open=true;add('Please add your API key in Settings first.');return}
+  // lock commands work without the AI
+  const lm=q.match(/^\W*(?:(?:hey|ok)\W+)?(?:jarvis\W+)?(?:please )?lock (?:my |the )?(pc|computer|laptop|phone|mobile)\W*$/i);
+  if(lm){add(q,'me');return run({action:'lock',device:/phone|mobile/i.test(lm[1])?'phone':'pc'})}
   add(q,'me');history.push({role:'user',parts:[{text:q}]});
   const rules='You are Jarvis, a calm British butler. Call the user sir. The user may speak English, Urdu or Roman Urdu. Reply ONLY with JSON: {"action":"chat|call|sms|whatsapp|open|play|search|lock|media|save","target":"","text":"","reply":"","device":""}. Set device to "pc" only when the user says PC, computer or laptop, otherwise "phone". Use an action only when the latest message asks for it. target is the contact name in English letters as likely saved, or a number, app name, website, song or query. For media, target is pause, resume, next or previous. text is the message to send, or the number to save. For chat, put a short answer in reply. It is now '+new Date().toString();
   try{
-    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+    let r;
+    for(let n=0;n<3;n++){if(n)await new Promise(ok=>setTimeout(ok,1500*n));
+    r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
       body:JSON.stringify({system_instruction:{parts:[{text:rules}]},contents:history.slice(-11),generationConfig:{responseMimeType:'application/json'}})});
+    if(r.status!==503&&r.status!==429)break}
     const d=await r.json();
     if(!r.ok)throw new Error(d.error?.message||r.status);
     let a=JSON.parse(d.candidates[0].content.parts.map(p=>p.text||'').join(''));if(Array.isArray(a))a=a[0];
