@@ -82,6 +82,8 @@ h1::after{content:"PIONEERING THE FUTURE OF DIGITAL ASSISTANCE";font-size:clamp(
 <input id="vid" placeholder="ElevenLabs voice ID">
 <input id="pcurl" placeholder="PC address (https://...ts.net)">
 <input id="pcpw" type="password" placeholder="PC password">
+<input id="gurl" placeholder="Google script URL (ends with /exec)">
+<input id="gkey" type="password" placeholder="Google secret key">
 <button class="s" id="save">Save</button>
 <button class="s" id="wipe">Delete keys from this device</button>
 <button class="s" id="forget">Forget our chats</button>
@@ -196,6 +198,13 @@ function reach(a){
 }
 async function run(a){
   const t=String(a.target||''),app=window.JarvisApp;
+  if(['mail','draft','sheetadd','sheetread'].includes(a.action)){
+    if(!store.get('gu')||!store.get('gk'))return say('Please add the Google script URL and key in Settings, sir.');
+    try{
+      const r=await fetch(store.get('gu'),{method:'POST',body:JSON.stringify({key:store.get('gk'),action:a.action,target:t,text:String(a.text||'')})});
+      return say((await r.json()).said);
+    }catch(e){return say('I cannot reach Google, sir.')}
+  }
   if(['call','sms','whatsapp'].includes(a.action))return reach(a);
   if(a.device==='pc'&&location.hostname!=='localhost'){
     if(!['open','play','lock'].includes(a.action))return say('I cannot do that on your computer yet, sir.');
@@ -230,7 +239,7 @@ async function ask(q){
   const lm=q.match(/^\W*(?:(?:hey|ok)\W+)?(?:jarvis\W+)?(?:please )?lock (?:my |the )?(pc|computer|laptop|phone|mobile)\W*$/i);
   if(lm){add(q,'me');return run({action:'lock',device:/phone|mobile/i.test(lm[1])?'phone':'pc'})}
   add(q,'me');history.push({role:'user',parts:[{text:q}]});
-  const rules='You are Jarvis, a calm British butler. Call the user sir. The user may speak English, Urdu or Roman Urdu. Reply ONLY with JSON: {"action":"chat|call|sms|whatsapp|open|play|search|lock|media|save","target":"","text":"","reply":"","device":""}. Set device to "pc" only when the user says PC, computer or laptop, otherwise "phone". Use an action only when the latest message asks for it. target is the contact name in English letters as likely saved, or a number, app name, website, song or query. For media, target is pause, resume, next or previous. text is the message to send, or the number to save. For chat, put a short answer in reply. It is now '+new Date().toString();
+  const rules='You are Jarvis, a calm British butler. Call the user sir. The user may speak English, Urdu or Roman Urdu. Reply ONLY with JSON: {"action":"chat|call|sms|whatsapp|open|play|search|lock|media|save|mail|draft|sheetadd|sheetread","target":"","text":"","reply":"","device":""}. Set device to "pc" only when the user says PC, computer or laptop, otherwise "phone". Use an action only when the latest message asks for it. target is the contact name in English letters as likely saved, or a number, app name, website, song or query. For media, target is pause, resume, next or previous. text is the message to send, or the number to save. mail reads unread email. draft writes an email: target is the person or address, text is the message. sheetadd adds a row: target is the item, text is the amount or note. sheetread reads the latest rows. For chat, put a short answer in reply. It is now '+new Date().toString();
   try{
     let r;
     for(let n=0;n<3;n++){if(n)await new Promise(ok=>setTimeout(ok,1500*n));
@@ -245,12 +254,13 @@ async function ask(q){
   }catch(e){if(history.at(-1)?.role==='user')history.pop();add('Something went wrong: '+e.message)}
 }
 $('pcurl').value=store.get('pu')||'';$('pcpw').value=store.get('pp')||'';
-$('save').onclick=()=>{store.set('pu',$('pcurl').value.trim().replace(/\/+$/,''));store.set('pp',$('pcpw').value.trim());key=$('key').value.trim();model=$('model').value.trim()||model;store.set('k',key);store.set('ek',$('ekey').value.trim());store.set('vid',$('vid').value.trim());store.set('m',model);$('set').open=false};
+$('gurl').value=store.get('gu')||'';$('gkey').value=store.get('gk')||'';
+$('save').onclick=()=>{store.set('gu',$('gurl').value.trim());store.set('gk',$('gkey').value.trim());store.set('pu',$('pcurl').value.trim().replace(/\/+$/,''));store.set('pp',$('pcpw').value.trim());key=$('key').value.trim();model=$('model').value.trim()||model;store.set('k',key);store.set('ek',$('ekey').value.trim());store.set('vid',$('vid').value.trim());store.set('m',model);$('set').open=false};
 function voices(){if(!window.speechSynthesis)return;const l=$('voice');l.innerHTML='';for(const v of speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en')))l.add(new Option(v.name,v.name));const w=store.get('v')||'Google UK English Male';if([...l.options].some(o=>o.value===w))l.value=w}
 voices();if(window.speechSynthesis)speechSynthesis.onvoiceschanged=voices;
 $('voice').onchange=()=>{store.set('v',$('voice').value);speak('At your service, sir.')};
 $('forget').onclick=()=>{history=[];store.set('h','[]');$('log').textContent=''};
-$('wipe').onclick=()=>{$('pcpw').value='';store.set('pp','');key='';$('key').value='';store.set('k','');$('ekey').value='';store.set('ek','')};
+$('wipe').onclick=()=>{$('gkey').value='';store.set('gk','');$('pcpw').value='';store.set('pp','');key='';$('key').value='';store.set('k','');$('ekey').value='';store.set('ek','')};
 const silent='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 function unlock(){player.src=silent;player.play().catch(()=>{})}
 function send(){const q=$('text').value.trim();if(!q)return;$('text').value='';unlock();ask(q)}
