@@ -84,6 +84,8 @@ h1::after{content:"PIONEERING THE FUTURE OF DIGITAL ASSISTANCE";font-size:clamp(
 <input id="pcpw" type="password" placeholder="PC password">
 <input id="gurl" placeholder="Google script URL (ends with /exec)">
 <input id="gkey" type="password" placeholder="Google secret key">
+<input id="orkey" type="password" placeholder="OpenRouter API key (smarter answers)">
+<input id="ormodel" placeholder="OpenRouter model">
 <button class="s" id="save">Save</button>
 <button class="s" id="wipe">Delete keys from this device</button>
 <button class="s" id="forget">Forget our chats</button>
@@ -233,6 +235,14 @@ async function run(a){
   if(a.action==='save'){contacts[t.toLowerCase()]=String(a.text);store.set('c',JSON.stringify(contacts));return say('Saved, sir.')}
   say('I cannot do that on this device yet, sir.');
 }
+async function brain(system){
+  const msgs=history.slice(-11).map(m=>{let c=m.parts[0].text;if(m.role==='model'){try{c=JSON.parse(c).reply||c}catch(e){}}return{role:m.role==='model'?'assistant':'user',content:c}});
+  const r=await fetch('https://openrouter.ai/api/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+store.get('ok')},
+    body:JSON.stringify({model:store.get('om')||'openrouter/free',messages:[{role:'system',content:system},...msgs]})});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error?.message||r.status);
+  return d.choices?.[0]?.message?.content?.trim()||'';
+}
 async function ask(q){
   if(!key){$('set').open=true;add('Please add your API key in Settings first.');return}
   // lock commands work without the AI
@@ -247,20 +257,30 @@ async function ask(q){
       body:JSON.stringify({system_instruction:{parts:[{text:rules}]},contents:history.slice(-11),generationConfig:{responseMimeType:'application/json'}})});
     if(r.status!==503&&r.status!==429)break}
     const d=await r.json();
-    if(!r.ok)throw new Error(d.error?.message||r.status);
-    let a=JSON.parse(d.candidates[0].content.parts.map(p=>p.text||'').join(''));if(Array.isArray(a))a=a[0];
+    let raw;
+    if(r.ok)raw=d.candidates[0].content.parts.map(p=>p.text||'').join('');
+    else if(store.get('ok'))raw=await brain(rules);
+    else throw new Error(d.error?.message||r.status);
+    let a=JSON.parse(raw.slice(raw.search(/[\[{]/),Math.max(raw.lastIndexOf('}'),raw.lastIndexOf(']'))+1));if(Array.isArray(a))a=a[0];
     history.push({role:'model',parts:[{text:JSON.stringify(a)}]});history=history.slice(-40);store.set('h',JSON.stringify(history));
+    if(a.action==='chat'&&store.get('ok')){
+      try{a.reply=await brain('You are Jarvis, a sharp and knowledgeable British butler assistant. Call the user sir. Reply in the language the user uses. Think carefully and be accurate. Say when you are unsure. Keep it short enough to be read aloud unless asked for detail. You cannot perform actions in this reply, so never claim you did.')||a.reply}catch(e){}
+    }
     if(a.action==='chat')say(a.reply||'Pardon me, sir?');else await run(a);
   }catch(e){if(history.at(-1)?.role==='user')history.pop();add('Something went wrong: '+e.message)}
 }
 $('pcurl').value=store.get('pu')||'';$('pcpw').value=store.get('pp')||'';
 $('gurl').value=store.get('gu')||'';$('gkey').value=store.get('gk')||'';
-$('save').onclick=()=>{store.set('gu',$('gurl').value.trim());store.set('gk',$('gkey').value.trim());store.set('pu',$('pcurl').value.trim().replace(/\/+$/,''));store.set('pp',$('pcpw').value.trim());key=$('key').value.trim();model=$('model').value.trim()||model;store.set('k',key);store.set('ek',$('ekey').value.trim());store.set('vid',$('vid').value.trim());store.set('m',model);$('set').open=false};
+$('orkey').value=store.get('ok')||'';$('ormodel').value=store.get('om')||'openrouter/free';
+function autoListen(){if(window.JarvisApp&&key&&!rec&&!busy&&!document.hidden)$('core').click()}
+addEventListener('load',()=>setTimeout(autoListen,900));
+document.addEventListener('visibilitychange',()=>setTimeout(autoListen,500));
+$('save').onclick=()=>{store.set('ok',$('orkey').value.trim());store.set('om',$('ormodel').value.trim()||'openrouter/free');store.set('gu',$('gurl').value.trim());store.set('gk',$('gkey').value.trim());store.set('pu',$('pcurl').value.trim().replace(/\/+$/,''));store.set('pp',$('pcpw').value.trim());key=$('key').value.trim();model=$('model').value.trim()||model;store.set('k',key);store.set('ek',$('ekey').value.trim());store.set('vid',$('vid').value.trim());store.set('m',model);$('set').open=false};
 function voices(){if(!window.speechSynthesis)return;const l=$('voice');l.innerHTML='';for(const v of speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en')))l.add(new Option(v.name,v.name));const w=store.get('v')||'Google UK English Male';if([...l.options].some(o=>o.value===w))l.value=w}
 voices();if(window.speechSynthesis)speechSynthesis.onvoiceschanged=voices;
 $('voice').onchange=()=>{store.set('v',$('voice').value);speak('At your service, sir.')};
 $('forget').onclick=()=>{history=[];store.set('h','[]');$('log').textContent=''};
-$('wipe').onclick=()=>{$('gkey').value='';store.set('gk','');$('pcpw').value='';store.set('pp','');key='';$('key').value='';store.set('k','');$('ekey').value='';store.set('ek','')};
+$('wipe').onclick=()=>{$('orkey').value='';store.set('ok','');$('gkey').value='';store.set('gk','');$('pcpw').value='';store.set('pp','');key='';$('key').value='';store.set('k','');$('ekey').value='';store.set('ek','')};
 const silent='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 function unlock(){player.src=silent;player.play().catch(()=>{})}
 function send(){const q=$('text').value.trim();if(!q)return;$('text').value='';unlock();ask(q)}
@@ -293,6 +313,15 @@ $('core').onclick=async()=>{
       busy=false;label('J.A.R.V.I.S');
     };
     r.start();rec=r;
+    const ctx=new AudioContext(),an=ctx.createAnalyser(),buf=new Uint8Array(an.fftSize);ctx.createMediaStreamSource(stream).connect(an);ctx.resume();
+    let heard=false,quiet=Date.now();const begun=quiet;
+    const watch=setInterval(()=>{
+      if(r.state!=='recording'){clearInterval(watch);ctx.close();return}
+      an.getByteTimeDomainData(buf);
+      const loud=Math.sqrt(buf.reduce((a,v)=>a+(v-128)**2,0)/buf.length);
+      if(loud>6){heard=true;quiet=Date.now()}
+      if((heard&&Date.now()-quiet>1400)||(!heard&&Date.now()-begun>6000))r.stop();
+    },100);
     const timer=setTimeout(()=>{if(r.state==='recording')r.stop()},15000);
     $('core').classList.add('on');label('Tap when done');
   }catch(e){busy=false;rec=null;add('Microphone problem: '+e.message)}
