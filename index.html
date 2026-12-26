@@ -23,12 +23,54 @@ h1{letter-spacing:.3em;color:#9fe6ff;text-shadow:0 0 14px #2fbfff}
 #wrap{position:relative;width:min(360px,92vw);aspect-ratio:1;margin:10px auto}
 #hud{position:absolute;inset:0;width:100%;height:100%}
 #core{position:absolute;inset:32%;width:36%;height:36%;margin:0;border:0;background:transparent;color:#fff;font-size:15px;letter-spacing:.08em;text-shadow:0 0 6px #000,0 0 6px #000}
+body::before{content:"";position:fixed;inset:-60px;z-index:-1;pointer-events:none;background:linear-gradient(#38d6ff1c 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,#38d6ff1c 1px,transparent 1px) 0 0/48px 48px,radial-gradient(#38d6ff66 2px,transparent 3px) 0 0/96px 96px;animation:grid 6s linear infinite}
+body::after{content:"";position:fixed;left:0;right:0;top:-30vh;height:30vh;z-index:-1;pointer-events:none;background:linear-gradient(transparent,#38d6ff22,transparent);animation:scan 5s linear infinite}
+@keyframes grid{to{transform:translate(48px,48px)}}
+@keyframes scan{to{transform:translateY(160vh)}}
+input,button.s,select{background:#062033cc!important;border:1px solid #38d6ff!important;color:#dff4ff!important;box-shadow:0 0 10px #38d6ff44}
+.me{color:#6fd8ff}
+
+body{background:#020713}body::before,body::after{display:none}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+main{max-width:760px}
+h1{text-align:left;letter-spacing:.35em;color:#eafaff;font-size:clamp(26px,5vw,40px)}
+h1::after{content:"YOUR PERSONAL INTELLIGENCE SYSTEM";display:block;font-size:10px;letter-spacing:.3em;color:#7fbfe0}
+#wrap{width:min(640px,100%);aspect-ratio:1/.95}
+#core{inset:auto 30% 0;width:40%;height:34px;border:1px solid #ffae3d88;border-radius:20px;background:#140c03aa;font-size:13px}
+input,select,button.s{border-radius:10px;backdrop-filter:blur(6px);transition:.25s}
+input:focus,select:focus,button.s:hover{box-shadow:0 0 18px #38d6ffaa;transform:translateY(-1px);outline:none}
+#send{margin-bottom:6px}
+.pan{position:fixed;width:180px;padding:12px;border:1px solid #38d6ff66;border-left:3px solid #ffae3d;border-radius:8px;background:#04182899;font:12px/1.9 system-ui;text-align:left;letter-spacing:.12em;color:#bfe9ff;box-shadow:0 0 14px #38d6ff22}
+.pan b{display:block}.pan canvas{width:100%;height:40px}.pan i{display:block;font-style:normal;opacity:.4}.pan i.a{opacity:1;color:#ffae3d}
+@media(max-width:1150px){.pan{display:none}}
+
+main{max-width:800px;padding:14px 4%}
+main>h1{margin:0 0 0 3%;position:relative;z-index:2;font-size:clamp(22px,5.4vw,42px)}
+h1::after{content:"PIONEERING THE FUTURE OF DIGITAL ASSISTANCE";font-size:clamp(7px,1.3vw,10px)}
+#wrap{width:100%;aspect-ratio:1111/640;margin:0;container-type:inline-size}
+#hud{top:-10%;height:auto}
+#core{inset:2% 27% 0;width:46%;height:98%;border:0;background:none;box-shadow:none;display:flex;align-items:flex-end;justify-content:center;border-radius:50%;font-size:11px;transform:none!important}
+.pan,.pan[style]{display:block;position:absolute;width:19%;padding:1.2%;font-size:clamp(6px,1.4vw,11px);border-left-width:1px;border-bottom:2px solid #ffae3d;z-index:1;pointer-events:none}
+.pan canvas{height:auto}
+#frame{position:fixed;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px);z-index:-1;pointer-events:none;fill:none;stroke-width:1.5;vector-effect:non-scaling-stroke}
+#frame path{vector-effect:non-scaling-stroke}
+#text,#send{width:84%;margin-left:8%;margin-right:8%}
+#send::after{content:"  ▶"}
+#set{width:84%;margin:8px auto}
+#save::before{content:"▣  "}#wipe::before{content:"🗑  "}#forget::before{content:"💬  "}
+#send{display:block;width:min(220px,50%)!important;margin:6px auto!important}
 </style>
 </head>
 <body>
 <main>
 <h1>J.A.R.V.I.S.</h1>
-<div id="wrap"><canvas id="hud" width="720" height="720" aria-hidden="true"></canvas><button id="core">J.A.R.V.I.S</button></div>
+<div id="wrap"><canvas id="hud" width="720" height="720" aria-hidden="true"></canvas><button id="core">J.A.R.V.I.S</button>
+<div class="pan" style="left:2%;top:19%"><b>JARVIS CORE</b><canvas id="wave" width="300" height="80"></canvas><i hidden></i><i>› LISTENING</i><i>› THINKING</i><i>› SPEAKING</i></div>
+<div class="pan" style="right:2%;top:-9%"><span id="net">● SYSTEM ONLINE</span><br>v3.5.0</div>
+<div class="pan" style="right:3%;top:19%;width:13%"><svg viewBox="0 0 100 100" width="100" fill="none" stroke="#38d6ff" stroke-width="1.5"><path d="M50 6 88 28V72L50 94 12 72V28Z"/><circle cx="50" cy="50" r="24" stroke-dasharray="12 6"/><circle cx="50" cy="50" r="8" stroke="#ffae3d"/></svg></div>
+<div class="pan" style="right:2%;top:61%;width:16%">“At your service, Sir.”</div>
+<div class="pan" style="left:5%;top:58%;width:14%;background:none;border:0;box-shadow:none"><canvas id="gauge" width="200" height="200" style="height:auto"></canvas></div>
+</div>
 <input id="text" placeholder="Or type here">
 <button class="s" id="send" style="width:100%">Send</button>
 <details id="set">
@@ -130,21 +172,59 @@ function phone(q){
   if(m=t.match(/^(?:search|browse)(?: for)? (.+)/i))return offer(q,'https://www.google.com/search?q='+encodeURIComponent(m[1]),'Search '+m[1]);
   return false;
 }
+function button(label,fn){const b=document.createElement('button');b.className='s';b.style.cssText='display:block;width:100%;margin:6px 0';b.textContent=label;b.onclick=fn;$('log').prepend(b)}
+function say(t){add(t);speak(t)}
+function go(url,label){if(window.JarvisApp)JarvisApp.view(url);else button(label,()=>window.open(url,url.startsWith('http')?'_blank':'_self'))}
+function people(name){
+  if(window.JarvisApp&&JarvisApp.find)return JSON.parse(JarvisApp.find(name));
+  const n=contacts[name.toLowerCase()];return n?[{name,number:n}]:[];
+}
+function reach(a){
+  const t=String(a.target||''),num=t.replace(/[\s()-]/g,'');
+  const list=/^\+?\d{3,15}$/.test(num)?[{name:num,number:num}]:people(t);
+  if(!list.length)return say('I could not find '+t+' in your contacts, sir.');
+  const act=p=>{
+    const n=p.number.replace(/[^\d+]/g,''),body=encodeURIComponent(a.text||'');
+    if(a.action==='call'){say('Calling '+p.name+', sir.');if(window.JarvisApp&&JarvisApp.call)JarvisApp.call(n);else go('tel:'+n,'Call '+p.name)}
+    else if(a.action==='sms'){say('Your text to '+p.name+' is ready. Press send, sir.');go('sms:'+n+'?body='+body,'Text '+p.name)}
+    else{say('Your WhatsApp to '+p.name+' is ready. Press send, sir.');go('https://wa.me/'+n.replace(/^0/,'92').replace('+','')+'?text='+body,'WhatsApp '+p.name)}
+  };
+  if(list.length===1)return act(list[0]);
+  say('Which one, sir?');list.forEach(p=>button(p.name+' · '+p.number,()=>act(p)));
+}
+async function run(a){
+  const t=String(a.target||''),app=window.JarvisApp;
+  if(['call','sms','whatsapp'].includes(a.action))return reach(a);
+  if(location.hostname==='localhost'&&['open','play','lock'].includes(a.action)){
+    const r=await fetch('/do',{method:'POST',headers:{'Content-Type':'application/json','X-Jarvis':'1'},body:JSON.stringify({kind:a.action,value:a.action==='open'?t.toLowerCase():t})});
+    const d=await r.json();if(d.said)return say(d.said);
+  }
+  if(a.action==='open'){
+    if(app&&app.open(t))return say('Opening '+t+', sir.');
+    const u=SITES[t.toLowerCase()]||(/^[\w-]+(\.[\w-]+)+$/.test(t)?'https://'+t:'');
+    if(u){say('Opening '+t+', sir.');return go(u,'Open '+t)}
+    return say('I could not find '+t+', sir.');
+  }
+  if(a.action==='play'){say('Here is '+t+', sir.');return go('https://www.youtube.com/results?search_query='+encodeURIComponent(t),'Play '+t)}
+  if(a.action==='search'){say('Searching, sir.');return go('https://www.google.com/search?q='+encodeURIComponent(t),'See results')}
+  if(a.action==='media'&&app&&app.media){app.media(t);return say('Done, sir.')}
+  if(a.action==='lock'&&app&&app.lock)return say(app.lock()?'Locked, sir.':'Please allow the lock permission, then ask again.');
+  if(a.action==='save'){contacts[t.toLowerCase()]=String(a.text);store.set('c',JSON.stringify(contacts));return say('Saved, sir.')}
+  say('I cannot do that on this device yet, sir.');
+}
 async function ask(q){
   if(!key){$('set').open=true;add('Please add your API key in Settings first.');return}
-  if(location.hostname==='localhost'&&await pc(q))return;
-  if(phone(q))return;
   add(q,'me');history.push({role:'user',parts:[{text:q}]});
+  const rules='You are Jarvis, a calm British butler. Call the user sir. The user may speak English, Urdu or Roman Urdu. Reply ONLY with JSON: {"action":"chat|call|sms|whatsapp|open|play|search|lock|media|save","target":"","text":"","reply":""}. Use an action only when the latest message asks for it. target is the contact name in English letters as likely saved, or a number, app name, website, song or query. For media, target is pause, resume, next or previous. text is the message to send, or the number to save. For chat, put a short answer in reply. It is now '+new Date().toString();
   try{
-    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
-      method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
-      body:JSON.stringify({system_instruction:{parts:[{text:'You are Jarvis, a calm, witty British butler-style assistant. Call the user sir. Keep replies short, as they are read aloud. Reply in the language the user uses. It is now '+new Date().toString()+'. This app can open websites, search, play YouTube, and prepare calls and messages with commands such as: open instagram, call NAME, text NAME saying WORDS. If a request like that reaches you, tell the user the exact command to say. Never claim you did an action.'}]},contents:history.slice(-20)})
-    });
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({system_instruction:{parts:[{text:rules}]},contents:history.slice(-11),generationConfig:{responseMimeType:'application/json'}})});
     const d=await r.json();
     if(!r.ok)throw new Error(d.error?.message||r.status);
-    const a=d.candidates?.[0]?.content?.parts?.map(p=>p.text||'').join('')||'I have no answer for that, sir.';
-    history.push({role:'model',parts:[{text:a}]});history=history.slice(-40);store.set('h',JSON.stringify(history));add(a);speak(a);
-  }catch(e){history.pop();add('Could not reach the AI: '+e.message)}
+    let a=JSON.parse(d.candidates[0].content.parts.map(p=>p.text||'').join(''));if(Array.isArray(a))a=a[0];
+    history.push({role:'model',parts:[{text:JSON.stringify(a)}]});history=history.slice(-40);store.set('h',JSON.stringify(history));
+    if(a.action==='chat')say(a.reply||'Pardon me, sir?');else await run(a);
+  }catch(e){if(history.at(-1)?.role==='user')history.pop();add('Something went wrong: '+e.message)}
 }
 $('save').onclick=()=>{key=$('key').value.trim();model=$('model').value.trim()||model;store.set('k',key);store.set('ek',$('ekey').value.trim());store.set('vid',$('vid').value.trim());store.set('m',model);$('set').open=false};
 function voices(){if(!window.speechSynthesis)return;const l=$('voice');l.innerHTML='';for(const v of speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en')))l.add(new Option(v.name,v.name));const w=store.get('v')||'Google UK English Male';if([...l.options].some(o=>o.value===w))l.value=w}
@@ -189,21 +269,87 @@ $('core').onclick=async()=>{
   }catch(e){busy=false;rec=null;add('Microphone problem: '+e.message)}
 };
 </script>
+<canvas id="bg" aria-hidden="true"></canvas>
+<svg id="frame" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path stroke="#38d6ff88" d="M8 1H55L59 3H76L80 1H94L99 5V28L97 31V68L99 71V96L94 99H6L1 96V74L3 70V35L1 31V5Z"/><path stroke="#ffae3d" d="M2 12V5L6 2M58 2H68M99 36V46M1 50V60M99 70V78M2 88V95L7 98"/></svg>
 <script>
-(()=>{const c=document.getElementById('hud').getContext('2d'),B='#38d6ff',O='#ff8a2a',T=Math.PI*2;
-function arc(r,a,len,col,w){c.beginPath();c.arc(0,0,r,a,a+len);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
-function draw(ms){
-  const on=document.getElementById('core').classList.contains('on'),t=ms/1000*(on?3:1),p=Math.sin(t*3);
-  c.setTransform(1,0,0,1,360,360);c.clearRect(-360,-360,720,720);c.shadowBlur=14;
-  const g=c.createRadialGradient(0,0,10,0,0,150+p*14);g.addColorStop(0,on?'#ffb366cc':'#8eeaffaa');g.addColorStop(1,'#0000');
-  c.fillStyle=g;c.fillRect(-200,-200,400,400);
-  for(let i=0;i<120;i++){const a=i*T/120+t*.08;c.shadowColor=B;arc(330,a,.012,i%10?'#38d6ff66':O,i%10?10:24)}
-  [[300,.25,3,1.3,B,5],[272,-.5,2,.9,O,12],[240,.8,4,.8,B,7],[205,-1.1,3,1.4,'#9fe6ff',3],[178,1.6,6,.45,O,6],[150,-.7,2,2.4,B,10]].forEach(([r,v,n,len,col,w])=>{
-    c.shadowColor=col;for(let k=0;k<n;k++)arc(r,t*v+k*T/n,len,col,w)});
-  for(let k=0;k<14;k++){const r=155+(k*47)%170,a=t*(k%2?.9:-.6)+k*2.4;c.beginPath();c.arc(Math.cos(a)*r,Math.sin(a)*r,3+k%3,0,T);c.fillStyle=c.shadowColor=k%3?B:O;c.fill()}
-  c.shadowColor=B;arc(128+p*4,0,T,B,4);
-  requestAnimationFrame(draw)}
-requestAnimationFrame(draw)})();
+(()=>{
+const T=Math.PI*2,q=id=>document.getElementById(id),hud=q('hud'),h=hud.getContext('2d'),bg=q('bg'),b=bg.getContext('2d'),w=q('wave').getContext('2d');
+hud.width=1111;hud.height=700;const gz=q('gauge').getContext('2d');
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const traces=Array.from({length:300},()=>({lat:Math.asin(rnd()*2-1),lon:rnd()*T,len:.15+rnd()*.6,up:rnd()<.3,k:rnd()<.3?.72:1,w:rnd()<.08?5:1.2}));
+let ac,out,mic,thinking=0,kick=0,level=0,energy=0,angle=0,last=0;
+function audio(){
+  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)()}
+  ac.resume().then(()=>{if(out||ac.state!=='running')return;out=ac.createAnalyser();out.fftSize=256;ac.createMediaElementSource(player).connect(out);out.connect(ac.destination)});
+}
+addEventListener('pointerdown',audio);addEventListener('keydown',audio);
+const md=navigator.mediaDevices;
+if(md){const gum=md.getUserMedia.bind(md);md.getUserMedia=async c=>{const st=await gum(c);audio();mic=ac.createAnalyser();mic.fftSize=256;ac.createMediaStreamSource(st).connect(mic);return st}}
+const f=window.fetch.bind(window);
+window.fetch=async(...a)=>{const ai=/generativelanguage|elevenlabs/.test(String(a[0]));if(ai)thinking++;try{return await f(...a)}finally{if(ai)thinking--}};
+if(window.speechSynthesis){const sp=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=u=>{u.onboundary=()=>kick=.8;sp(u)}}
+const data=new Uint8Array(128),zero=new Uint8Array(128);
+const dots=Array.from({length:750},(_,i)=>{const y=1-2*(i+.5)/750,r=Math.sqrt(1-y*y),a=i*2.39996;return[r*Math.cos(a),y,r*Math.sin(a)]});
+function pt(x,y,z,ry,rx){let X=x*Math.cos(ry)+z*Math.sin(ry),Z=z*Math.cos(ry)-x*Math.sin(ry),Y=y*Math.cos(rx)-Z*Math.sin(rx);Z=y*Math.sin(rx)+Z*Math.cos(rx);const p=3/(3-Z*.7);return[575+X*p*205,365+Y*p*205,p]}
+function ring(r,tx,ty,spin,color,width,dash){
+  h.beginPath();
+  for(let i=0;i<=90;i++){const a=i/90*T,x=Math.cos(a)*r,y=Math.sin(a)*r,p=pt(x*Math.cos(ty),y*Math.cos(tx),x*Math.sin(ty)+y*Math.sin(tx),spin,.35);i?h.lineTo(p[0],p[1]):h.moveTo(p[0],p[1])}
+  h.setLineDash(dash);h.lineDashOffset=-angle*r*120;h.strokeStyle=color;h.lineWidth=width;h.stroke();h.setLineDash([]);
+}
+const stars=Array.from({length:80},(_,i)=>({x:Math.random(),y:Math.random(),v:.004+Math.random()*.012,c:i%3?'#38d6ff':'#ffae3d'}));
+let state=0,mix=0;
+function frame(ms){
+  const dt=Math.min((ms-last)/1000,.05);last=ms;
+  const talking=(!player.paused&&player.currentTime>0&&!player.src.startsWith('data:'))||(window.speechSynthesis&&speechSynthesis.speaking);
+  const listening=q('core').classList.contains('on');
+  state=listening?1:talking?3:thinking?2:0;
+  const an=listening?mic:talking?out:null;
+  if(an)an.getByteFrequencyData(data);else data.set(zero);
+  let amp=data.reduce((a,v)=>a+v,0)/(128*110);
+  kick*=.9;amp=Math.min(1,Math.max(amp,talking?kick:0));
+  level+=(amp-level)*.3;
+  energy+=([0,.4,1,.6][state]-energy)*.04;
+  angle+=dt*(.35+energy*1.3);
+  const t=ms/1000,glow=.5+.12*Math.sin(t*1.6)+energy*.3+level*.6,S=1+level*.12;
+  h.clearRect(0,0,1111,700);h.globalCompositeOperation='lighter';
+  for(const [rx,ry,c,wd] of [[370,60,'#38d6ff55',2],[330,52,'#ffae3d88',7],[270,40,'#38d6ff88',3],[200,30,'#ffae3daa',5],[110,18,'#fff0c0cc',8]]){h.beginPath();h.ellipse(575,635,rx,ry,0,0,T);h.strokeStyle=c;h.lineWidth=wd;h.setLineDash(wd>4?[140,30]:[]);h.lineDashOffset=angle*(wd>6?-90:60);h.stroke()}
+  h.setLineDash([]);
+  for(const [rx,ry,y,tilt] of [[345,62,330,-.07],[320,50,395,.05],[290,85,300,-.18]])for(const [d,c,wd] of [[0,'#ffae3dbb',4],[14,'#ffae3d55',1.5]]){h.beginPath();h.ellipse(575,y,rx-d,ry-d/3,tilt,0,T);h.strokeStyle=c;h.lineWidth=wd;h.setLineDash([260,18,40,18]);h.lineDashOffset=angle*(y>350?140:-110);h.stroke()}
+  h.setLineDash([]);
+  for(const t2 of traces){const lo=t2.lon+angle*(t2.k<1?-1.5:1),R=t2.k*(1+level*.12);h.beginPath();let z=0;
+    for(let n=0;n<=6;n++){const u=t2.len*n/6,la=t2.lat+(t2.up?u:0),l=lo+(t2.up?0:u),p=pt(Math.cos(la)*Math.cos(l)*R,Math.sin(la)*R,Math.cos(la)*Math.sin(l)*R,0,.3);z=p[2];n?h.lineTo(p[0],p[1]):h.moveTo(p[0],p[1])}
+    h.strokeStyle=z>1?'#ffc456':'#c9770f';h.globalAlpha=z>1?.85:.35;h.lineWidth=t2.w*z;h.stroke()}
+  h.globalAlpha=1;
+  [[330,190,70,100],[800,230,55,40],[790,500,60,36],[345,470,48,32],[560,110,80,110]].forEach(([x,y,wd,ht],i)=>{const yy=y+Math.sin(ms/900+i*2)*8;h.fillStyle='#38d6ff14';h.fillRect(x,yy,wd,ht);h.strokeStyle='#8eeaff66';h.lineWidth=1;h.strokeRect(x,yy,wd,ht);for(let n=8;n<ht;n+=9){h.fillStyle='#8eeaff55';h.fillRect(x+6,yy+n,wd*(.3+((n*7+i)%5)/10),2)}});h.globalCompositeOperation='lighter';
+  const beam=h.createLinearGradient(0,635,0,400);beam.addColorStop(0,'#ff9a1f66');beam.addColorStop(1,'#ff9a1f00');h.fillStyle=beam;h.fillRect(540,400,70,235);
+  const g=h.createRadialGradient(575,365,0,575,365,240*S);g.addColorStop(0,`rgba(255,240,190,${Math.min(1,glow)})`);g.addColorStop(.15,`rgba(255,160,30,${glow*.6})`);g.addColorStop(1,'rgba(255,120,0,0)');h.fillStyle=g;h.fillRect(275,65,600,600);
+  dots.forEach((d,i)=>{const k=S*(i%3?1:.68)*(1+data[i%64]/255*.18),p=pt(d[0]*k,d[1]*k,d[2]*k,angle*(i%3?1:-1.6),.35);h.fillStyle=i%9?'#ffb13b':'#fff0c0';h.globalAlpha=Math.max(.15,p[2]-.55);h.fillRect(p[0],p[1],p[2]*2.4,p[2]*(i%5?2.4:9))});
+  h.globalAlpha=1;
+  [[1.05,0,0,1,6,[60,14]],[.9,1.2,0,-1.4,3,[]],[.8,0,1.3,1.9,5,[120,30]],[.62,.8,.8,-2.3,2,[6,8]],[.42,1.5,.4,3,7,[40,25]],[1.3,1.45,0,.5,2,[]],[1.4,1.3,.25,-.7,4,[200,60]],[.25,.5,1.1,-4,3,[]]]
+    .forEach(([r,x,y,v,wd,da],i)=>ring(r*S,x+Math.sin(t*.3+i)*.15,y,angle*v,i===5||(state===1&&i%2)?'#38d6ffcc':'#ffae3dcc',wd,da));
+  for(let i=0;i<36;i++){const a=i/36*T+angle*.5,r=(i%3?.55:.95)*230*S;h.beginPath();h.moveTo(575+Math.cos(a)*40,365+Math.sin(a)*40);h.lineTo(575+Math.cos(a)*r,365+Math.sin(a)*r);h.strokeStyle='#ffae3d22';h.lineWidth=1;h.stroke()}
+  const sy=350+Math.sin(t*(1+energy*2))*230;h.fillStyle='#8eeaff33';h.fillRect(345,sy+15,460,2);
+  if(state===2||state===3){const r=240+(t*90%130);h.beginPath();h.arc(575,365,r,0,T);h.strokeStyle=`rgba(255,150,40,${(370-r)/260*(state===2?1:level*2)})`;h.lineWidth=3;h.stroke()}
+  if(state===1||state===3)for(let i=0;i<64;i++){const v=data[i]/255*70,x=575+(i*5.5);h.fillStyle=i%2?'#38d6ff':'#ffae3d';for(const X of[x,1150-x])h.fillRect(X,660-v/2,3,v+2)}
+  h.globalCompositeOperation='source-over';
+  const W=bg.width=innerWidth,H=bg.height=innerHeight,warm=.05+energy*.08+level*.15;
+  const sk=b.createRadialGradient(W/2,H*.3,0,W/2,H*.3,Math.max(W,H)*.7);sk.addColorStop(0,`rgba(90,55,20,${.2+warm})`);sk.addColorStop(.35,'#07203c');sk.addColorStop(1,'#01040b');b.fillStyle=sk;b.fillRect(0,0,W,H);
+  b.lineWidth=1;
+  for(let i=0;i<9;i++){const x=i/8*W;b.strokeStyle='#38d6ff18';b.strokeRect(x-20,H*(.08+(i%3)*.07),40,H);b.beginPath();b.moveTo(W/2,H*.6);b.lineTo((i-2)*W/4,H);b.stroke()}
+  for(let i=0;i<14;i++){const x=(i*.137%1)*W,y=(i*.291%1)*H,on=Math.max(0,Math.sin(t*.7+i*2));b.strokeStyle=`rgba(56,214,255,${.07+on*.25})`;b.beginPath();b.moveTo(x,y);b.lineTo(x+50,y);b.lineTo(x+75,y+25);b.lineTo(x+75,y+80);b.stroke();b.strokeRect(x+72,y+80,6,6)}
+  for(const p of stars){p.y=(p.y-p.v*dt*3+1)%1;b.fillStyle=p.c;b.globalAlpha=.5;b.fillRect(p.x*W,p.y*H,2,2)}
+  b.globalAlpha=.12;b.fillStyle='#38d6ff';b.fillRect(0,(t*60)%H,W,2);b.fillRect((t*90)%W,0,2,H);
+  b.globalAlpha=.6;b.fillStyle='#ffae3d';b.fillRect((t*260)%(W*3)-120,H*.18,90,2);b.globalAlpha=1;
+  for(const [rx,c,wd] of [[.56,'#38d6ff66',2],[.47,'#ffae3daa',5],[.38,'#38d6ff44',8]]){b.beginPath();b.ellipse(W/2,H-30,W*rx,W*rx*.13,0,0,T);b.strokeStyle=c;b.lineWidth=wd;b.setLineDash([180,26]);b.lineDashOffset=t*(wd>4?-40:25);b.stroke()}
+  b.setLineDash([]);
+  gz.clearRect(0,0,200,200);[[92,1,'#38d6ff88',2,5],[76,-1.6,'#38d6ff',4,1.8],[62,2.2,'#ffae3d',10,1.6],[44,-.8,'#38d6ff66',2,4],[20,1.4,'#8eeaff',2,5]].forEach(([rd,v,c,wd,len])=>{for(const o of[0,Math.PI]){gz.beginPath();gz.arc(100,100,rd,angle*v+o,angle*v+o+len*.6);gz.strokeStyle=c;gz.lineWidth=wd;gz.stroke()}});
+  w.clearRect(0,0,300,80);w.fillStyle='#8eeaff';for(let i=0;i<60;i++){const v=2+data[i]/255*70+(state?0:4*Math.abs(Math.sin(t*2+i*.5)));w.fillRect(i*5,40-v/2,3,v)}
+  document.querySelectorAll('.pan i').forEach((e,i)=>e.className=i===state?'a':'');
+  q('net').textContent=navigator.onLine?'● SYSTEM ONLINE':'○ OFFLINE';
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
 </script>
 </body>
 </html>
