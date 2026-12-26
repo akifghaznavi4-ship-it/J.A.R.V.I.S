@@ -80,6 +80,8 @@ h1::after{content:"PIONEERING THE FUTURE OF DIGITAL ASSISTANCE";font-size:clamp(
 <select id="voice" aria-label="Voice" style="width:100%;margin:4px 0;padding:10px;background:#221604;color:inherit"></select>
 <input id="ekey" type="password" placeholder="ElevenLabs API key (for the butler voice)">
 <input id="vid" placeholder="ElevenLabs voice ID">
+<input id="pcurl" placeholder="PC address (https://...ts.net)">
+<input id="pcpw" type="password" placeholder="PC password">
 <button class="s" id="save">Save</button>
 <button class="s" id="wipe">Delete keys from this device</button>
 <button class="s" id="forget">Forget our chats</button>
@@ -195,6 +197,16 @@ function reach(a){
 async function run(a){
   const t=String(a.target||''),app=window.JarvisApp;
   if(['call','sms','whatsapp'].includes(a.action))return reach(a);
+  if(a.device==='pc'&&location.hostname!=='localhost'){
+    if(!['open','play','lock'].includes(a.action))return say('I cannot do that on your computer yet, sir.');
+    const url=store.get('pu'),pw=store.get('pp');
+    if(!url||!pw)return say('Please add the PC address and password in Settings, sir.');
+    try{
+      const r=await fetch(url+'/do',{method:'POST',headers:{'Content-Type':'application/json','X-Jarvis':'1','X-Jarvis-Key':pw},body:JSON.stringify({kind:a.action,value:a.action==='open'?t.toLowerCase():t})});
+      if(r.status===403)return say('The PC password is wrong, sir.');
+      const d=await r.json();return say(d.said||'Your computer does not know '+t+', sir.');
+    }catch(e){return say('I cannot reach your computer, sir.')}
+  }
   if(location.hostname==='localhost'&&['open','play','lock'].includes(a.action)){
     const r=await fetch('/do',{method:'POST',headers:{'Content-Type':'application/json','X-Jarvis':'1'},body:JSON.stringify({kind:a.action,value:a.action==='open'?t.toLowerCase():t})});
     const d=await r.json();if(d.said)return say(d.said);
@@ -215,7 +227,7 @@ async function run(a){
 async function ask(q){
   if(!key){$('set').open=true;add('Please add your API key in Settings first.');return}
   add(q,'me');history.push({role:'user',parts:[{text:q}]});
-  const rules='You are Jarvis, a calm British butler. Call the user sir. The user may speak English, Urdu or Roman Urdu. Reply ONLY with JSON: {"action":"chat|call|sms|whatsapp|open|play|search|lock|media|save","target":"","text":"","reply":""}. Use an action only when the latest message asks for it. target is the contact name in English letters as likely saved, or a number, app name, website, song or query. For media, target is pause, resume, next or previous. text is the message to send, or the number to save. For chat, put a short answer in reply. It is now '+new Date().toString();
+  const rules='You are Jarvis, a calm British butler. Call the user sir. The user may speak English, Urdu or Roman Urdu. Reply ONLY with JSON: {"action":"chat|call|sms|whatsapp|open|play|search|lock|media|save","target":"","text":"","reply":"","device":""}. Set device to "pc" only when the user says PC, computer or laptop, otherwise "phone". Use an action only when the latest message asks for it. target is the contact name in English letters as likely saved, or a number, app name, website, song or query. For media, target is pause, resume, next or previous. text is the message to send, or the number to save. For chat, put a short answer in reply. It is now '+new Date().toString();
   try{
     const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
       body:JSON.stringify({system_instruction:{parts:[{text:rules}]},contents:history.slice(-11),generationConfig:{responseMimeType:'application/json'}})});
@@ -226,12 +238,13 @@ async function ask(q){
     if(a.action==='chat')say(a.reply||'Pardon me, sir?');else await run(a);
   }catch(e){if(history.at(-1)?.role==='user')history.pop();add('Something went wrong: '+e.message)}
 }
-$('save').onclick=()=>{key=$('key').value.trim();model=$('model').value.trim()||model;store.set('k',key);store.set('ek',$('ekey').value.trim());store.set('vid',$('vid').value.trim());store.set('m',model);$('set').open=false};
+$('pcurl').value=store.get('pu')||'';$('pcpw').value=store.get('pp')||'';
+$('save').onclick=()=>{store.set('pu',$('pcurl').value.trim().replace(/\/+$/,''));store.set('pp',$('pcpw').value.trim());key=$('key').value.trim();model=$('model').value.trim()||model;store.set('k',key);store.set('ek',$('ekey').value.trim());store.set('vid',$('vid').value.trim());store.set('m',model);$('set').open=false};
 function voices(){if(!window.speechSynthesis)return;const l=$('voice');l.innerHTML='';for(const v of speechSynthesis.getVoices().filter(v=>v.lang.startsWith('en')))l.add(new Option(v.name,v.name));const w=store.get('v')||'Google UK English Male';if([...l.options].some(o=>o.value===w))l.value=w}
 voices();if(window.speechSynthesis)speechSynthesis.onvoiceschanged=voices;
 $('voice').onchange=()=>{store.set('v',$('voice').value);speak('At your service, sir.')};
 $('forget').onclick=()=>{history=[];store.set('h','[]');$('log').textContent=''};
-$('wipe').onclick=()=>{key='';$('key').value='';store.set('k','');$('ekey').value='';store.set('ek','')};
+$('wipe').onclick=()=>{$('pcpw').value='';store.set('pp','');key='';$('key').value='';store.set('k','');$('ekey').value='';store.set('ek','')};
 const silent='data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==';
 function unlock(){player.src=silent;player.play().catch(()=>{})}
 function send(){const q=$('text').value.trim();if(!q)return;$('text').value='';unlock();ask(q)}
