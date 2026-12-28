@@ -200,7 +200,7 @@ function reach(a){
 }
 async function run(a){
   const t=String(a.target||''),app=window.JarvisApp;
-  if(['read','mail','draft','sheetadd','sheetread','plan'].includes(a.action)){
+  if(['events','schedule','read','mail','draft','sheetadd','sheetread','plan'].includes(a.action)){
     if(!store.get('gu')||!store.get('gk'))return say('Please add the Google script URL and key in Settings, sir.');
     try{
       let body=String(a.text||'');
@@ -213,10 +213,12 @@ async function run(a){
         body=raw.slice(raw.indexOf('['),raw.lastIndexOf(']')+1);
         JSON.parse(body);
       }
+      if(a.action==='schedule'){const ms=new Date(body).getTime();if(!(ms>Date.now()))return say('Please give me a future date and time, sir.');body=String(ms)}
       const r=await fetch(store.get('gu'),{method:'POST',body:JSON.stringify({key:store.get('gk'),action:a.action,target:t,text:body})});
       return say((await r.json()).said);
     }catch(e){return say(a.action==='plan'?'The plan did not come through properly. Please ask again, sir.':'I cannot reach Google, sir.')}
   }
+  if(a.action==='meeting')return meeting();
   if(a.action==='sethome')return where(p=>{store.set('home',JSON.stringify(p));say('This is now home, sir.')});
   if(a.action==='alarm'){const [h,m]=t.split(':').map(Number);if(app&&app.alarm&&h>=0&&m>=0){app.alarm(h,m);return say('Alarm set for '+t+', sir.')}return say('Alarms need the phone app, sir.')}
   if(a.action==='remind'){
@@ -284,6 +286,30 @@ async function sheetDue(){
 }
 const planned=new Set();
 addEventListener('load',()=>setTimeout(sheetDue,6000));
+let meet=null;
+async function meeting(){
+  if(meet)return say('I am already taking notes, sir.');
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:true}),r=new MediaRecorder(st,{audioBitsPerSecond:16000}),parts=[];
+    meet=r;r.ondataavailable=e=>parts.push(e.data);
+    const stop=document.createElement('button');stop.className='s';stop.textContent='■ End meeting and summarise';stop.style.cssText='display:block;width:100%;margin:10px 0';
+    const end=()=>{if(r.state==='recording')r.stop()};stop.onclick=end;$('log').prepend(stop);
+    const timer=setTimeout(end,30*60000);
+    r.onstop=async()=>{
+      clearTimeout(timer);stop.remove();meet=null;st.getTracks().forEach(t=>t.stop());say('Writing your notes, sir.');
+      try{
+        const blob=new Blob(parts,{type:r.mimeType});
+        const data=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result.split(',')[1]);f.readAsDataURL(blob)});
+        const g=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},
+          body:JSON.stringify({contents:[{parts:[{text:'Summarise this meeting in plain short lines: summary, decisions, then action items with who and when. Only include what was said.'},{inline_data:{mime_type:blob.type.split(';')[0]||'audio/webm',data}}]}]})});
+        const d=await g.json();if(!g.ok)throw new Error(d.error?.message||g.status);
+        const lines=d.candidates[0].content.parts.map(p=>p.text||'').join('').replace(/[*#]/g,'').split('\n').filter(l=>l.trim());
+        card('MEETING NOTES',lines);store.set('lastmeeting',lines.join('\n'));speak('Your meeting notes are ready, sir.');
+      }catch(e){add('I could not write the notes: '+e.message)}
+    };
+    r.start(1000);say('Taking notes, sir.');
+  }catch(e){add('Microphone problem: '+e.message)}
+}
 async function report(){
   say('Preparing your report, sir.');
   const [mail,sheet]=await Promise.all([google('mail'),google('sheetread')]);
@@ -315,7 +341,7 @@ async function ask(q){
   const lm=q.match(/^\W*(?:(?:hey|ok)\W+)?(?:jarvis\W+)?(?:please )?lock (?:my |the )?(pc|computer|laptop|phone|mobile)\W*$/i);
   if(lm){add(q,'me');return run({action:'lock',device:/phone|mobile/i.test(lm[1])?'phone':'pc'})}
   add(q,'me');history.push({role:'user',parts:[{text:q}]});
-  const rules='You are Jarvis, a calm British butler. Call the user sir. The user may speak English, Urdu or Roman Urdu. Reply ONLY with JSON: {"action":"chat|call|sms|whatsapp|open|play|search|lock|media|save|read|alarm|remind|sethome|mail|draft|sheetadd|sheetread|plan","target":"","text":"","reply":"","device":""}. Set device to "pc" only when the user says PC, computer or laptop, otherwise "phone". Use an action only when the latest message asks for it. target is the contact name in English letters as likely saved, or a number, app name, website, song or query. For media, target is pause, resume, next or previous. text is the message to send, or the number to save. mail reads unread email. draft writes an email: target is the person or address, text is the message. sheetadd adds a row: target is the item, text is the amount or note. sheetread reads the latest rows. plan writes Metlyx social posts into the sheet: target is the full request. read reads one email aloud: target is the sender, or empty for the newest unread. alarm: target is HH:MM in 24 hour time. remind: target is the local date and time as YYYY-MM-DDTHH:MM, text is what to remind. sethome means save the current place as home. For chat, put a short answer in reply. It is now '+new Date().toString();
+  const rules='You are Jarvis, a calm British butler. Call the user sir. The user may speak English, Urdu or Roman Urdu. Reply ONLY with JSON: {"action":"chat|call|sms|whatsapp|open|play|search|lock|media|save|read|alarm|remind|sethome|events|schedule|meeting|mail|draft|sheetadd|sheetread|plan","target":"","text":"","reply":"","device":""}. Set device to "pc" only when the user says PC, computer or laptop, otherwise "phone". Use an action only when the latest message asks for it. target is the contact name in English letters as likely saved, or a number, app name, website, song or query. For media, target is pause, resume, next or previous. text is the message to send, or the number to save. mail reads unread email. draft writes an email: target is the person or address, text is the message. sheetadd adds a row: target is the item, text is the amount or note. sheetread reads the latest rows. plan writes Metlyx social posts into the sheet: target is the full request. read reads one email aloud: target is the sender, or empty for the newest unread. alarm: target is HH:MM in 24 hour time. remind: target is the local date and time as YYYY-MM-DDTHH:MM, text is what to remind. sethome means save the current place as home. events lists upcoming meetings. schedule adds a meeting: target is the title, text is local time as YYYY-MM-DDTHH:MM. meeting starts taking notes of a meeting happening now. For chat, put a short answer in reply. It is now '+new Date().toString();
   try{
     let r;
     for(let n=0;n<3;n++){if(n)await new Promise(ok=>setTimeout(ok,1500*n));
@@ -338,7 +364,7 @@ async function ask(q){
 $('pcurl').value=store.get('pu')||'';$('pcpw').value=store.get('pp')||'';
 $('gurl').value=store.get('gu')||'';$('gkey').value=store.get('gk')||'';
 $('orkey').value=store.get('ok')||'';$('ormodel').value=store.get('om')||'openrouter/free';
-function autoListen(){if(window.JarvisApp&&key&&!rec&&!busy&&!document.hidden)$('core').click()}
+function autoListen(){if(store.get('wake')!=='1'&&window.JarvisApp&&key&&!rec&&!busy&&!document.hidden)$('core').click()}
 addEventListener('load',()=>setTimeout(autoListen,13000));
 document.addEventListener('visibilitychange',()=>setTimeout(autoListen,500));
 function where(fn){
@@ -583,6 +609,52 @@ function boot(ms){
   requestAnimationFrame(boot)}
 requestAnimationFrame(boot);
 if(!window.JarvisApp&&!(navigator.userActivation&&navigator.userActivation.hasBeenActive))addEventListener('pointerdown',()=>setTimeout(()=>greet(true),300),{once:true});
+})();
+</script>
+<script>
+(()=>{
+let on=false,stream,ctx,timer,r=null,armed=0,working=false;
+const btn=document.createElement('button');btn.className='s';btn.style.cssText='display:block;margin:6px auto';
+document.getElementById('set').before(btn);
+const paint=()=>btn.textContent=on?'● Say "Hey Jarvis" (on)':'"Hey Jarvis" mode: off';
+function stop(){on=false;clearInterval(timer);if(r&&r.state==='recording')r.stop();r=null;stream&&stream.getTracks().forEach(t=>t.stop());ctx&&ctx.close();ctx=stream=null;paint()}
+async function handle(blob){
+  working=true;
+  try{
+    const heard=await transcribe(blob);
+    const m=heard.match(/^\W*(?:(?:hey|hi|ok|okay|hello|a)\W+)?(?:jarvis|jarvi|jervis|jarves|جاروس|जार्विस)\b\W*(.*)$/i);
+    let cmd=null;
+    if(m){if(m[1].trim())cmd=m[1].trim();else{armed=Date.now()+12000;speak('Yes, sir?')}}
+    else if(armed>Date.now()&&heard)cmd=heard;
+    if(cmd){armed=0;await ask(cmd)}
+  }catch(e){add('"Hey Jarvis" mode stopped: '+e.message);stop()}
+  working=false;
+}
+async function start(){
+  if(!key){add('Please add your API key in Settings first.');return}
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){add('Microphone problem: '+e.message);return}
+  on=true;paint();ctx=new AudioContext();ctx.resume();
+  const an=ctx.createAnalyser(),buf=new Uint8Array(an.fftSize);ctx.createMediaStreamSource(stream).connect(an);
+  let parts=[],voiced=0,quiet=0,began=0;
+  timer=setInterval(()=>{
+    an.getByteTimeDomainData(buf);
+    const loud=Math.sqrt(buf.reduce((a,v)=>a+(v-128)**2,0)/buf.length)>7;
+    const blocked=working||rec||busy||document.hidden||!player.paused||(window.speechSynthesis&&speechSynthesis.speaking);
+    if(!r){
+      if(loud&&!blocked){parts=[];voiced=0;began=quiet=Date.now();r=new MediaRecorder(stream);r.ondataavailable=e=>parts.push(e.data);r.start()}
+      return;
+    }
+    if(loud){voiced++;quiet=Date.now()}
+    if(blocked||Date.now()-quiet>1000||Date.now()-began>12000){
+      const one=r;r=null;
+      one.onstop=()=>{if(!blocked&&voiced>3)handle(new Blob(parts,{type:one.mimeType}))};
+      one.stop();
+    }
+  },100);
+}
+btn.onclick=()=>{if(on){stop();store.set('wake','0')}else{store.set('wake','1');start()}};
+paint();
+if(store.get('wake')==='1')setTimeout(start,11000);
 })();
 </script>
 </body>
